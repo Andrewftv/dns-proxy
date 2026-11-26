@@ -59,6 +59,31 @@
             <td><a href="change_ip.html" class="button">Change</a></td>
           </tr>
         </table>
+        <div style="padding: 2px 8px;">
+          <lable for="show_local_switch_id">Show user block list: </lable>
+          <label class="switch">
+          <input type="checkbox" id="show_local_switch_id" unchecked>
+          <span class="slider round"></span></label>
+        </div>
+        <div hidden id="local_block_list_id">
+          <div style="display: flex; justify-content: flex-end; margin-right: 20px;">
+            <button id="add_name_id" class="imgbutton">
+              <img src="images/add_button.png" alt="Add" width="30" height="30">
+            </button>
+          </div>
+          <hr>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <body>
+              {#LOCAL_BLOCKLIST}
+            </body>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -68,12 +93,24 @@
 
     <script>
       function hidePopup() {
-      var popup = document.getElementById("myCallout");
-      popup.style.display='none';
-    }
+        var popup = document.getElementById("myCallout");
+        popup.style.display='none';
+      }
 
-    var popup = document.getElementById("myCallout");
-    setTimeout(hidePopup, 3000);
+      var popup = document.getElementById("myCallout");
+      setTimeout(hidePopup, 3000);
+
+      const toggle = document.getElementById('show_local_switch_id');
+      const local_list = document.getElementById('local_block_list_id');
+      
+      toggle.addEventListener('change', async (event) => {
+        const isEnabled = event.target.checked;
+        console.info("--- Event: " + isEnabled);
+        if (isEnabled)
+          local_list.style.display = 'block';
+        else
+           local_list.style.display = 'none';
+      });
     </script>
 
   </body>

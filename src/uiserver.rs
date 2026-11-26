@@ -8,8 +8,7 @@ use std::time::{Duration, SystemTime};
 use chrono::{DateTime, Local};
 use rusqlite::Connection;
 
-use crate::confdb::sqldb_get_local_names;
-use crate::confdb::sqldb_get_rejected_names;
+use crate::confdb::{sqldb_get_local_names, sqldb_get_rejected_names, sqldb_get_local_entries};
 use crate::confdb::LocalName;
 
 use crate::{log_error, log_debug, log_info};
@@ -60,6 +59,7 @@ impl UiServer {
     const TAG_LOCAL_DNS: &str = "{#LOCAL_DNS_STATUS}";
     const TAG_LOCAL_DOMAIN_NAME: &str = "{#LOCAL_DOMAIN_NAME}";
     const TAG_LOCAL_DNS_NAMES: &str = "{#LOCAL_DNS_NAMES}";
+    const TAG_LOCAL_BLOCKLIST: &str = "{#LOCAL_BLOCKLIST}";
     const MSG_FILTER_UP_TO_DATE: &str = "<strong>Filter is up to date</strong>";
     const MSG_FILTER_UPDATED: &str = "<strong>Filter was updated</strong>";
     const MSG_FILTER_RELOADED: &str = "<strong>Filter was reloaded</strong>";
@@ -152,8 +152,7 @@ impl UiServer {
                 }
             }
             UiServer::TAG_REJECTED_NAMES => {
-                let stat_str = Self::prepare_stat_data(srv_cfg.get_db_connection());
-                stat_str
+                Self::prepare_stat_data(srv_cfg.get_db_connection())
             }
             UiServer::TAG_VERSION => {
                 LocalConfig::get_version_string()
@@ -194,7 +193,6 @@ impl UiServer {
                 hide_popup
             }
             UiServer::TAG_FILTER_STATUS => {
-                //let mut filter = mfilter.lock().unwrap();
                 let mut status_str = UiServer::MSG_FILTER_UP_TO_DATE;
                 if self.is_updated() {
                     status_str = UiServer::MSG_FILTER_UPDATED;
@@ -204,7 +202,6 @@ impl UiServer {
                     status_str = UiServer::MSG_FILTER_ERROR;
                 }
                 self.set_update_status(FilterUpdateStatus::Unchanged);
-                //drop(filter);
 
                 status_str.to_string()
             }
@@ -216,16 +213,43 @@ impl UiServer {
                 }
             }
             UiServer::TAG_LOCAL_DNS_NAMES => {
-                let names = Self::prepare_local_dns_table(srv_cfg.get_db_connection());
-                names
+                Self::prepare_local_dns_table(srv_cfg.get_db_connection())
             }
             UiServer::TAG_LOCAL_DOMAIN_NAME => {
                 srv_cfg.get_local_domain_name()
+            }
+            UiServer::TAG_LOCAL_BLOCKLIST => {
+                Self::prepare_local_blocklist(srv_cfg.get_db_connection())
             }
             _=> Default::default(),
         };
 
         return ret_string;
+    }
+
+    fn prepare_local_blocklist(conn: &Connection) -> String {
+        let mut ret_str: String = Default::default();
+        let res = sqldb_get_local_entries(conn);
+        if res.is_err() {
+            return ret_str;
+        }
+        let filter_rows: Vec<FilterRow> = res.unwrap();
+        for filter_row in filter_rows.iter() {
+            ret_str += "<tr><td>";
+            ret_str += &filter_row.name;
+            ret_str += "</td><td>";
+            ret_str += "<div style=\"display: flex; justify-content: flex-end; width: 100%; background-color: inherit;\">";
+
+            ret_str += "<button type=\"button\" class=\"imgbutton\" name=\"";
+            ret_str += &filter_row.name;
+            ret_str += "\" onclick=\"handle_delete_name(this)\">";
+            ret_str += "<img src=\"images/delete_button.png\" alt=\"Delete\" width=\"30\" height=\"30\"></button>";
+            ret_str += "</div>";
+
+            ret_str += "</td></tr>\n";
+        }
+
+        return ret_str;
     }
 
     fn prepare_stat_data(conn: &Connection) -> String {

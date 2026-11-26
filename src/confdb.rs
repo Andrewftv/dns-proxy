@@ -310,7 +310,8 @@ pub fn sqldb_is_name_blocked(conn: &Connection, name: &String) -> Result<u64> {
 }
 
 pub fn sqldb_get_rejected_names(conn: &Connection) -> Result<Vec<FilterRow>> {
-    let sql = format!("SELECT name,reject_count,enable,filter_type FROM {} WHERE reject_count > 0", SQLITE_TABLE_FILTER);
+    let sql = format!("SELECT name,reject_count,enable,filter_type FROM {} WHERE reject_count > 0 ORDER BY name ASC",
+        SQLITE_TABLE_FILTER);
     let res = conn.prepare(&sql);
     if res.is_err() {
         return Err(res.err().unwrap());
@@ -333,5 +334,33 @@ pub fn sqldb_get_rejected_names(conn: &Connection) -> Result<Vec<FilterRow>> {
         rows_vec.push(names_result.unwrap());
     }
 
+    Ok(rows_vec)
+}
+
+pub fn sqldb_get_local_entries(conn: &Connection) -> Result<Vec<FilterRow>> {
+    let sql = format!("SELECT name,reject_count,enable,filter_type FROM {} WHERE filter_type=1 ORDER BY name ASC",
+        SQLITE_TABLE_FILTER);
+    let res = conn.prepare(&sql);
+    if res.is_err() {
+        return Err(res.err().unwrap());
+    }
+    let mut stmt = res.unwrap();
+    let res = stmt.query_map([], |row| {
+        Ok(FilterRow {
+            name: row.get(0).unwrap(),
+            requests: row.get::<_, i64>(1).unwrap() as u64,
+            enable: row.get::<_, bool>(2).unwrap(),
+            filter_type: row.get::<_, i32>(3).unwrap()
+        })
+    });
+    if res.is_err() {
+        return Err(res.err().unwrap());
+    }
+    let mut rows_vec: Vec<FilterRow> = vec![];
+    let row_iter = res.unwrap();
+    for names_result in row_iter {
+        rows_vec.push(names_result.unwrap());
+    }
+    
     Ok(rows_vec)
 }

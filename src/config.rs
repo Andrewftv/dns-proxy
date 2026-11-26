@@ -20,7 +20,7 @@ pub struct LocalConfig {
 }
 
 impl LocalConfig {
-    const PRODUCT_VERSION: &str = "1.2";
+    const PRODUCT_VERSION: &str = "1.3";
     pub const LISTEN_ADDR_NAME: &str = "listen_address";
     pub const LISTEN_PORT_NAME: &str = "listen_port";
     pub const DNS_SERVER_NAME: &str = "DNS_server";
