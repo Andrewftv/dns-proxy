@@ -16,7 +16,7 @@ use crate::confdb::{sqldb_get_ip_for_local_name, sqldb_remove_local_name, sqldb_
     sqldb_is_name_blocked};
 
 pub const BLOCKLIST_FILE_NAME: &str = "blocklist.txt";
-const LOCAL_BLOCKLIST_FILE_NAME: &str = "local-blocklist.txt";
+//const LOCAL_BLOCKLIST_FILE_NAME: &str = "local-blocklist.txt";
 
 #[derive(Clone, PartialEq, Copy)]
 pub enum FilterType {
@@ -297,7 +297,7 @@ impl FilterConfig {
     }
 
     pub fn create_black_list_map(conn_db: &mut Connection) -> Result<(), std::io::Error> {
-        let filter_files: Vec<&str> = Vec::from([BLOCKLIST_FILE_NAME, LOCAL_BLOCKLIST_FILE_NAME]);
+        let filter_files: Vec<&str> = Vec::from([BLOCKLIST_FILE_NAME]);
 
         for index in 0..filter_files.capacity() {
             log_info!("Parse {} block list\n", filter_files[index]);

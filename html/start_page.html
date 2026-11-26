@@ -21,7 +21,75 @@
         color: white;
         margin: 0;
       }
+      /* Styling the dialog element */
+dialog {
+  border: none;
+  border-radius: 8px;
+  padding: 24px;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  font-family: sans-serif;
+}
 
+/* Backdrop overlay */
+dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+#closeModalBtn {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+button {
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background-color: #2563eb;
+  color: white;
+  border: none;
+}
+.input-error {
+  border: 2px solid #ff0000 !important;
+  background-color: #fff5f5;
+}
+@keyframes blinker {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* The utility class applies the loop infinitely */
+.blink-control {
+  animation: blinker 1.0s linear infinite;
+}
     </style>
   </head>
   <body>
@@ -58,13 +126,12 @@
             <td>DNS server: {#DNSSRV}</td>
             <td><a href="change_ip.html" class="button">Change</a></td>
           </tr>
+          <tr>
+            <td>Show user block list:</td>
+            <td><label class="switch"><input type="checkbox" id="show_local_switch_id" unchecked><span class="slider round"></span></label>
+            </td>
+          </tr>
         </table>
-        <div style="padding: 2px 8px;">
-          <lable for="show_local_switch_id">Show user block list: </lable>
-          <label class="switch">
-          <input type="checkbox" id="show_local_switch_id" unchecked>
-          <span class="slider round"></span></label>
-        </div>
         <div hidden id="local_block_list_id">
           <div style="display: flex; justify-content: flex-end; margin-right: 20px;">
             <button id="add_name_id" class="imgbutton">
@@ -84,6 +151,21 @@
             </body>
           </table>
         </div>
+        <!-- Modal Dialog Element -->
+        <dialog id="settingsModal">
+        <div class="modal-header">
+            <h2>Local DNS name</h2>
+            <button id="closeModalBtn" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>New name: </p>
+            <input type="text" id="block_name" name="block_name">
+        </div>
+        <div class="modal-footer">
+            <button id="cancel_btn_id" type="button">Cancel</button>
+            <button id="save_btn" type="button" class="btn-primary">OK</button>
+        </div>
+        </dialog>
       </div>
     </div>
 
@@ -111,6 +193,72 @@
         else
            local_list.style.display = 'none';
       });
+
+      const modal = document.getElementById('settingsModal');
+      const openBtn = document.getElementById('add_name_id');
+      const closeBtn = document.getElementById('closeModalBtn');
+      const cancelBtn = document.getElementById('cancel_btn_id');
+      const saveBtn = document.getElementById('save_btn');
+
+      window.addEventListener("load", () => {
+        if (toggle.checked) {
+          local_list.style.display = 'block';
+        }
+      });
+
+      openBtn.addEventListener('click', () => {
+        modal.showModal();
+        let block_name = document.getElementById('block_name');
+        block_name.disabled = false;
+        block_name.focus();
+        block_name.value = "";
+      });
+
+      modal.addEventListener('close', async () => {
+        if (modal.returnValue === 'confirm') {
+          console.info('confirm');
+          modal.returnValue = "";
+          const response = await fetch('/new_local_block_entry', {
+            method: 'POST',
+            body: ('add_local_block_entry=' + block_name.value)
+          });
+
+          if (response.ok) {
+            block_name.value = "";
+            location.reload();
+          }
+        }
+      });
+
+      async function handle_delete_name(ctrl) {
+        console.info("Delete name here:" + ctrl.name);
+        const response = await fetch('/delete_local_block_entry', {
+          method: 'POST',
+          body: ('delete_local_block_entry=' + ctrl.name)
+        });
+        if (response.ok) {
+          location.reload();
+        }
+      }
+
+      saveBtn.addEventListener('click', () => {
+        const block_name = document.getElementById('block_name');
+        let name = block_name.value;
+        if (name.length === 0) {
+          console.error('Empty name');
+          block_name.classList.add("input-error"); 
+          block_name.classList.add("blink-control");
+          block_name.focus();
+          return;
+        }
+        console.info("Name: " + name );
+        modal.close('confirm');
+      });
+
+      const closeModal = () => modal.close();
+
+      closeBtn.addEventListener('click', closeModal);
+      cancelBtn.addEventListener('click', closeModal);
     </script>
 
   </body>

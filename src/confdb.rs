@@ -197,6 +197,28 @@ pub fn sqldb_insert_local_name(conn: &Connection, name: &String, str_addr: &Stri
     Ok(())
 }
 
+pub fn sqldb_delete_local_block_entry(conn: &Connection, name: &String) -> Result<()> {
+    let sql = format!("DELETE FROM {} WHERE name=?1", SQLITE_TABLE_FILTER);
+    let res = conn.execute(&sql, params![name]);
+    if res.is_err() {
+        return Err(res.err().unwrap());
+    }
+
+    Ok(())
+}
+
+pub fn sqldb_insert_local_block_entry(conn: &Connection, name: &String) -> Result<()> {
+    let sql = format!("INSERT INTO {} (name,reject_count,enable,filter_type) VALUES (?1,?2,?3,?4)", SQLITE_TABLE_FILTER);
+    let res = conn.execute(&sql, params![name, 0, 0, 1]);
+    if res.is_err() {
+        let e = res.err().unwrap();
+        log_error!("Unable to insert local block name. Error: {}\n", e);
+        return Err(e);
+    }
+
+    Ok(())
+}
+
 pub fn sqldb_get_local_names(conn: &Connection) -> Result<Vec<LocalName>> {
     let sql = format!("SELECT name, address FROM {}", SQLITE_TABLE_NAMES);
     let res = conn.prepare(&sql);
@@ -249,7 +271,7 @@ pub fn sqldb_insert_filter_entry(tx: &Transaction, name: &String, ftype: FilterT
 }
 
 pub fn sqldb_clean_filter(conn: &Connection) -> Result<()> {
-    let sql = format!("DELETE FROM {} WHERE enable=?1", SQLITE_TABLE_FILTER);
+    let sql = format!("DELETE FROM {} WHERE enable=?1 AND filter_type=0", SQLITE_TABLE_FILTER);
     let res = conn.execute(&sql, params![0]);
     if res.is_err() {
         return Err(res.err().unwrap());

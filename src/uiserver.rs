@@ -8,7 +8,8 @@ use std::time::{Duration, SystemTime};
 use chrono::{DateTime, Local};
 use rusqlite::Connection;
 
-use crate::confdb::{sqldb_get_local_names, sqldb_get_rejected_names, sqldb_get_local_entries};
+use crate::confdb::{sqldb_get_local_names, sqldb_get_rejected_names, sqldb_get_local_entries, sqldb_insert_local_block_entry,
+    sqldb_delete_local_block_entry};
 use crate::confdb::LocalName;
 
 use crate::{log_error, log_debug, log_info};
@@ -562,6 +563,21 @@ impl UiServer {
                     cfg.set_local_domain_name(&param.value);
                     drop(cfg);
                 }
+                "add_local_block_entry" => {
+                    log_debug!("Add local block entry: {}\n", param.value);
+                    let mut cfg = mcfg.lock().unwrap();
+                    let res = sqldb_insert_local_block_entry(cfg.get_db_connection(), &param.value);
+                    drop(cfg);
+                    if res.is_err() {
+                        log_error!("Unable to insert: {}\n", param.value);
+                    }
+                }
+                "delete_local_block_entry" => {
+                    log_debug!("Delete local block entry: {}\n", param.value);
+                    let mut cfg = mcfg.lock().unwrap();
+                    let _ = sqldb_delete_local_block_entry(cfg.get_db_connection(), &param.value);
+                    drop(cfg);
+                }
                 _ => {
                     log_error!("Unexpected parameter: {}\n", param.name);
                     return false;
@@ -783,6 +799,8 @@ impl UiServer {
                     self.prepare_content(None, false, mcfg).unwrap()
                 }
                 "POST /set_domain_name HTTP/1.1" |
+                "POST /new_local_block_entry HTTP/1.1" |
+                "POST /delete_local_block_entry HTTP/1.1" |
                 "POST /local_dns HTTP/1.1" => {
                     let opt = self.get_post_params(&request);
                     if opt.is_some() {
