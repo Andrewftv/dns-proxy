@@ -21,7 +21,7 @@ COPY ./html/local_dns.html /usr/dns-adblock/html/local_dns.html
 # Image  files
 COPY ./html/images/banner.png /usr/dns-adblock/html/images/banner.png
 COPY ./html/images/add_button.png /usr/dns-adblock/html/images/add_button.png
-COPY ./html/images/add_button.png /usr/dns-adblock/html/images/add_button.png
+COPY ./html/images/delete_button.png /usr/dns-adblock/html/images/delete_button.png
 COPY ./html/images/edit_button.png /usr/dns-adblock/html/images/edit_button.png
 COPY ./html/favicon.ico /usr/dns-adblock/html/favicon.ico
 
