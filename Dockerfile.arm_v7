@@ -7,9 +7,8 @@ WORKDIR /usr/dns-adblock/
 COPY ./target/armv7-unknown-linux-musleabihf/release/dns-proxy /usr/dns-adblock/dns-proxy
 # Local block list
 COPY ./local-blocklist.txt /usr/dns-adblock/local-blocklist.txt
-COPY ./local-whitelist.txt /usr/dns-adblock/local-whitelist.txt
-# Config file
-COPY ./config.json /usr/dns-adblock/config.json
+# Local DB file
+COPY ./config.db /usr/dns-adblock/config.db
 # html files
 COPY ./html/404.html /usr/dns-adblock/html/404.html
 COPY ./html/change_ip.html /usr/dns-adblock/html/change_ip.html
@@ -18,8 +17,12 @@ COPY ./html/start_page.html /usr/dns-adblock/html/start_page.html
 COPY ./html/statistics.html /usr/dns-adblock/html/statistics.html
 COPY ./html/tpool_stats.html /usr/dns-adblock/html/tpool_stats.html
 COPY ./html/about.html /usr/dns-adblock/html/about.html
+COPY ./html/local_dns.html /usr/dns-adblock/html/local_dns.html
 # Image  files
 COPY ./html/images/banner.png /usr/dns-adblock/html/images/banner.png
+COPY ./html/images/add_button.png /usr/dns-adblock/html/images/add_button.png
+COPY ./html/images/add_button.png /usr/dns-adblock/html/images/add_button.png
+COPY ./html/images/edit_button.png /usr/dns-adblock/html/images/edit_button.png
 COPY ./html/favicon.ico /usr/dns-adblock/html/favicon.ico
 
 CMD ["/usr/dns-adblock/dns-proxy"]
