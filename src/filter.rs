@@ -10,13 +10,13 @@ use std::io::Write;
 use std::fs::File;
 use std::sync::{Arc, Mutex};
 use rusqlite::Connection;
+use crate::LocalConfig;
 
 use crate::confdb::{sqldb_get_ip_for_local_name, sqldb_remove_local_name, sqldb_insert_local_name, sqldb_update_local_name,
     sqldb_insert_filter_entry, sqldb_clean_filter, sqldb_get_filter_rows_count, sqldb_set_name_enable, sqldb_clear_all_enable,
     sqldb_is_name_blocked};
 
 pub const BLOCKLIST_FILE_NAME: &str = "blocklist.txt";
-//const LOCAL_BLOCKLIST_FILE_NAME: &str = "local-blocklist.txt";
 
 #[derive(Clone, PartialEq, Copy)]
 pub enum FilterType {
@@ -107,27 +107,11 @@ impl FilterConfig {
         Ok(metadata.len())
     }
 
-    //pub fn set_update_status(&mut self, status: FilterUpdateStatus) {
-    //    self.update_status = status;
-    //}
-
-    //pub fn is_updated(&self) -> bool {
-    //    return self.update_status == FilterUpdateStatus::Updated;
-    //}
-
-    //pub fn is_reloaded(&self) -> bool {
-    //    return self.update_status == FilterUpdateStatus::Reloaded;
-    //}
-
-    //pub fn is_error(&self) -> bool {
-    //    return self.update_status == FilterUpdateStatus::DownloadError;
-    //}
-
     pub fn get_num_entries(conn: &Connection) -> usize {
         return sqldb_get_filter_rows_count(conn);
     }
 
-    pub fn check_update() -> FilterUpdateStatus {
+    pub fn check_update(mcfg: &Arc<Mutex<LocalConfig>>) -> FilterUpdateStatus {
         // Get remote file length
         let mut curl = Easy::new();
         let res = curl.url(FilterConfig::URL_BLOCKLIST);
@@ -164,11 +148,15 @@ impl FilterConfig {
 
             Ok(data.len())
         }).unwrap();
-        let res = curl.perform();
-        if res.is_err() {
+        if curl.perform().is_err() {
             log_error!("Unanle to get content\n");
             return FilterUpdateStatus::DownloadError;
         }
+        drop(curl);
+
+        let mut config = mcfg.lock().unwrap();
+        let _ = FilterConfig::reload_filter(config.get_db_connection());
+        drop(config);
 
         return FilterUpdateStatus::Updated;
     }

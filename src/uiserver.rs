@@ -8,8 +8,8 @@ use std::time::{Duration, SystemTime};
 use chrono::{DateTime, Local};
 use rusqlite::Connection;
 
-use crate::confdb::{sqldb_get_local_names, sqldb_get_rejected_names, sqldb_get_local_entries, sqldb_insert_local_block_entry,
-    sqldb_delete_local_block_entry};
+use crate::confdb::{sqldb_get_local_names, sqldb_get_rejected_names, sqldb_get_local_entries,
+    sqldb_insert_local_block_entry, sqldb_delete_local_block_entry};
 use crate::confdb::LocalName;
 
 use crate::{log_error, log_debug, log_info};
@@ -651,12 +651,7 @@ impl UiServer {
     pub fn start_gui_server(&mut self, mcfg: &Arc<Mutex<LocalConfig>>) -> Result<(), std::io::Error> {
         // DNS server already srarted. Check blocklist.txt for update
         self.last_filter_update_check = SystemTime::now();
-        let status = FilterConfig::check_update();
-        if status == FilterUpdateStatus::Updated {
-            let mut config = mcfg.lock().unwrap();
-            let _ = FilterConfig::reload_filter(config.get_db_connection());
-            drop(config);
-        }
+        let _ = FilterConfig::check_update(mcfg);
         // Start HTTP server
         let res = TcpListener::bind("0.0.0.0:8080");
         if res.is_err() {
@@ -683,12 +678,7 @@ impl UiServer {
                     if durution.as_secs() >= Duration::from_hours(24).as_secs() {
                         log_info!("Check filter update\n");
                         self.last_filter_update_check = SystemTime::now();
-                        let status = FilterConfig::check_update();
-                        if status == FilterUpdateStatus::Updated {
-                            let mut config = mcfg.lock().unwrap();
-                            let _ = FilterConfig::reload_filter(config.get_db_connection());
-                            drop(config);
-                        }
+                        let _ = FilterConfig::check_update(mcfg);
                     } else {
                         thread::sleep(Duration::from_millis(100));
                     }
@@ -820,12 +810,10 @@ impl UiServer {
                     self.prepare_content(None, false, mcfg).unwrap()
                 }
                 "POST /reload_filter HTTP/1.1" => {
-                    //let mut filter = mfilter.lock().unwrap();
                     let mut config = mcfg.lock().unwrap();
                     let _ = FilterConfig::reload_filter(config.get_db_connection());
                     drop(config);
                     self.set_update_status(FilterUpdateStatus::Reloaded);
-                    //drop(filter);
                     self.show_popup = true;
                     self.set_status_code("HTTP/1.1 301 Redirect");
                     self.set_response_hdr("Cache-Control: no-cache");
@@ -834,17 +822,12 @@ impl UiServer {
                 }
                 "POST /update_filter HTTP/1.1" => {
                     self.last_filter_update_check = SystemTime::now();
-                    let status = FilterConfig::check_update();
-                    //let mut filter = mfilter.lock().unwrap();
+                    let status = FilterConfig::check_update(mcfg);
                     if status == FilterUpdateStatus::Updated {
-                        let mut config = mcfg.lock().unwrap();
-                        let _ = FilterConfig::reload_filter(config.get_db_connection());
-                        drop(config);
                         self.set_update_status(status);
                     } else if status == FilterUpdateStatus::DownloadError {
                         self.set_update_status(status);
                     }
-                    //drop(filter);
                     self.show_popup = true;
                     self.set_status_code("HTTP/1.1 301 Redirect");
                     self.set_response_hdr("Cache-Control: no-cache");
