@@ -13,7 +13,7 @@ use rusqlite::Connection;
 use crate::LocalConfig;
 
 use crate::confdb::{sqldb_get_ip_for_local_name, sqldb_remove_local_name, sqldb_insert_local_name, sqldb_update_local_name,
-    sqldb_insert_filter_entry, sqldb_clean_filter, sqldb_get_filter_rows_count, sqldb_set_name_enable, sqldb_clear_all_enable,
+    sqldb_insert_filter_entry, sqldb_clean_filter, sqldb_get_filter_rows_count, sqldb_set_name_enable,
     sqldb_is_name_blocked};
 
 pub const BLOCKLIST_FILE_NAME: &str = "blocklist.txt";
@@ -107,10 +107,6 @@ impl FilterConfig {
         Ok(metadata.len())
     }
 
-    pub fn get_num_entries(conn: &Connection) -> usize {
-        return sqldb_get_filter_rows_count(conn);
-    }
-
     pub fn check_update(mcfg: &Arc<Mutex<LocalConfig>>) -> FilterUpdateStatus {
         // Get remote file length
         let mut curl = Easy::new();
@@ -171,9 +167,6 @@ impl FilterConfig {
         return true;
     }
 
-    pub fn clear_enable(conn: &Connection) {
-        let _ = sqldb_clear_all_enable(conn);
-    }
     /*
     pub fn search_wildcard(&mut self, name: &String) -> (SearchResult, u64) {
         for (key, stat) in self.ads_provider_wildcard.iter_mut() {

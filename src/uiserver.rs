@@ -9,7 +9,7 @@ use chrono::{DateTime, Local};
 use rusqlite::Connection;
 
 use crate::confdb::{sqldb_get_local_names, sqldb_get_rejected_names, sqldb_get_local_entries,
-    sqldb_insert_local_block_entry, sqldb_delete_local_block_entry};
+    sqldb_insert_local_block_entry, sqldb_delete_local_block_entry, sqldb_get_filter_rows_count, sqldb_clear_all_enable};
 use crate::confdb::LocalName;
 
 use crate::{log_error, log_debug, log_info};
@@ -109,7 +109,7 @@ impl UiServer {
     fn get_data_by_tag(&mut self, tag: &str, srv_cfg: &mut LocalConfig) -> String {
         let ret_string: String = match tag {
             UiServer::TAG_FILTER_ENTRIES => {
-                let entries = FilterConfig::get_num_entries(srv_cfg.get_db_connection());
+                let entries = sqldb_get_filter_rows_count(srv_cfg.get_db_connection());
                 entries.to_string()
             }
             UiServer::TAG_LISTEN_ADDRESS => {
@@ -590,7 +590,7 @@ impl UiServer {
 
     fn set_all_disable(mcfg: &Arc<Mutex<LocalConfig>>) -> bool {
         let mut config = mcfg.lock().unwrap();
-        FilterConfig::clear_enable(config.get_db_connection());
+        let _ = sqldb_clear_all_enable(config.get_db_connection());
         drop(config);
 
         return true;
@@ -780,7 +780,8 @@ impl UiServer {
                             let res = params[1].value.parse::<Ipv4Addr>();
                             if res.is_ok() {
                                 let mut cfg = mcfg.lock().unwrap();
-                                FilterConfig::set_local_name(cfg.get_db_connection(), &params[0].value, res.unwrap());
+                                FilterConfig::set_local_name(cfg.get_db_connection(), &params[0].value,
+                                    res.unwrap());
                                 drop(cfg);
                             }
                         }
